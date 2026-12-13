@@ -82,17 +82,11 @@ export const JOURNEY: Stop[] = [
 
 export const TRACKS: Track[] = [
   { id: "theme", title: "The Cycle of Dharma", sub: "Main theme · orchestral", src: "/media/music/theme.mp3" },
-  { id: "song", title: "Yuge Yuge", sub: "Song · Sanskrit & Hindi", src: "/media/music/song.mp3",
-    lyrics: [
-      "यदा यदा हि धर्मस्य ग्लानिर्भवति भारत ।",
-      "अभ्युत्थानमधर्मस्य तदात्मानं सृजाम्यहम् ॥",
-      "परित्राणाय साधूनां विनाशाय च दुष्कृताम् ।",
-      "धर्मसंस्थापनार्थाय सम्भवामि युगे युगे ॥",
-      "अँधेरे में एक दिया जलता रहे,",
-      "राम का नाम होंठों पे चलता रहे ।",
-    ],
-    note: "Bhagavad Gita 4.7–8, with a Hindi refrain." },
   { id: "ambient", title: "A Lamp in the Dark", sub: "Ambient · tanpura, bansuri, sea", src: "/media/music/ambient.mp3" },
 ];
 
-export const GALLERY = ["R2", "S7", "R1", "K02", "K03", "K04", "K05", "K06", "K08", "K09", "K10", "K11", "K12", "K13", "K14"];
+export const GALLERY = [
+  "R2", "B1", "P_a10", "S7", "B4", "P_a24", "R1", "P_a6", "B3", "P_c122", "K02", "P_a46", "B5", "P_a12",
+  "K03", "P_b16", "K04", "P_b72", "K05", "P_b88", "P_b76", "K06", "P_c44", "K08", "P_c116", "K09", "P_c89",
+  "K10", "P_c117", "K11", "P_c58", "P_c112", "K12", "P_c88", "K13", "B2", "K14",
+];

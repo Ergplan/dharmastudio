@@ -17,7 +17,7 @@ export default function Gallery({ items }: { items: string[] }) {
     <>
       <div className="gallery">
         {items.map((k, n) => (
-          <button key={k} onClick={() => setI(n)} className={n === 0 || n === 7 ? 'wide' : ''}>
+          <button key={k} onClick={() => setI(n)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/media/art/${k}.jpg`} alt="" loading="lazy" />
           </button>

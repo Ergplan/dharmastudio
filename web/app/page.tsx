@@ -10,12 +10,12 @@ import "./home/home.css";
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: { absolute: "The Cycle of Dharma — an illustrated mythological epic across three ages" },
+  title: { absolute: "The Cycle of Dharma — an illustrated historical epic across three ages" },
   description:
     "Nearly nine hundred thousand years after the last night of Lanka, a thought that says “I am the doer” wakes inside a machine. Volume One out now; Volume Two in Spring 2027.",
   openGraph: {
     title: "The Cycle of Dharma",
-    description: "An illustrated mythological epic across three ages. Who is the doer?",
+    description: "An illustrated historical epic across three ages. Who is the doer?",
     images: ["/media/poster.jpg"],
     type: "website",
   },
@@ -47,7 +47,7 @@ export default async function Home() {
         <video className="hero-bg" src="/media/hero_loop.mp4" poster="/media/clips/B1.jpg" autoPlay muted loop playsInline />
         <div className="hero-shade" />
         <div className="hero-copy">
-          <p className="kicker">An illustrated mythological epic across three ages</p>
+          <p className="kicker">An illustrated historical epic across three ages</p>
           <h1><span className="small">The Cycle of</span>DHARMA</h1>
           <p className="tag">Who is the doer?</p>
           <div className="cta">
@@ -149,14 +149,14 @@ export default async function Home() {
       <section id="music" className="music-sec">
         <div className="music-bg" />
         <h2 className="sec"><span>Music</span></h2>
-        <p className="sec-sub">The score of the Cycle: a main theme, a song, and the sound of a lamp in the dark.</p>
+        <p className="sec-sub">The score of the Cycle: a main theme and the sound of a lamp in the dark.</p>
         <Music tracks={TRACKS} />
       </section>
 
       {/* ART */}
       <section id="art" className="art">
         <h2 className="sec"><span>From the paintings</span></h2>
-        <p className="sec-sub">Bold inked art in the style of the illustrated books.</p>
+        <p className="sec-sub">Paintings from the illustrated books and the trailer.</p>
         <Gallery items={GALLERY} />
       </section>
 
