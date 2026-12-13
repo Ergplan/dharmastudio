@@ -28,7 +28,7 @@ export const VOLUMES: Volume[] = [
     books: [
       {
         id: "v2b1", n: "Book I", title: "Lamps in the Dark", cover: "/media/covers/v2b1.jpg",
-        isbn: "9798151537445", status: "out",
+        isbn: "9798151537445", status: "soon",
         hook: "The world can forget a name that it has spoken for millennia. It does not take a war. It takes a discount. An old man with a cloth bag and a brass lamp turns aside forty drones with one name, and sends Kalki to Parashurama in the snows and Ashwatthama in the burned white desert.",
       },
       {
@@ -51,7 +51,10 @@ export const VOLUMES: Volume[] = [
 ];
 
 export const JOURNEY: Stop[] = [
-  { era: "Treta Yuga", when: "882,000 years ago", title: "The last night of Lanka",
+  { era: "Treta Yuga", when: "882,000 years ago", title: "Ram Setu",
+    text: "Stones carved with राम rise out of the sea, and Rama crosses to Lanka with his army.",
+    clips: ["R1", "R2"], book: "Volume One · Book I" },
+  { era: "Treta Yuga", when: "The battle", title: "The last night of Lanka",
     text: "Rama's arrow brings down the ten-headed king. Two heads survive the fall.",
     clips: ["B1", "B4", "B5"], book: "Volume One · Book I" },
   { era: "Treta Yuga", when: "The same night", title: "Sealed beneath the sea",
@@ -65,16 +68,16 @@ export const JOURNEY: Stop[] = [
     clips: ["K04", "K05"], book: "Volume One · Book II" },
   { era: "Kali Yuga", when: "Prabhas, by the sea", title: "The lamp-keeper",
     text: "An old caretaker who hums Rama's name has been waiting for Kalki since Kurukshetra.",
-    clips: ["K06", "K07", "K08"], book: "Volume Two · Book I" },
+    clips: ["S7", "K06", "K08"], book: "Volume Two · Book I · Spring 2027" },
   { era: "The immortals", when: "Snow and salt", title: "Parashurama and Ashwatthama",
     text: "The sage of the axe in the snows, the duel he once fought at Kurukshetra, and the wanderer of the burned white desert.",
-    clips: ["K09", "K10", "K11"], book: "Volume Two · Book I" },
+    clips: ["K09", "K10", "K11"], book: "Volume Two · Book I · Spring 2027" },
   { era: "One per cent", when: "1193 and now", title: "Nalanda burns. A girl lights a lamp.",
     text: "As the Remembrance Index falls towards zero, one small flame is lit anyway.",
-    clips: ["K12", "K13"], book: "Volume Two · Book II · March 2027" },
-  { era: "Volume Three", when: "March 2027", title: "The sea",
+    clips: ["K12", "K13"], book: "Volume Two · Book II · Spring 2027" },
+  { era: "Volume Three", when: "Coming next", title: "The sea",
     text: "Far beneath the ocean, something opens its eyes.",
-    clips: ["K14"], book: "Volume Three · March 2027" },
+    clips: ["K14"], book: "Volume Three" },
 ];
 
 export const TRACKS: Track[] = [
@@ -92,4 +95,4 @@ export const TRACKS: Track[] = [
   { id: "ambient", title: "A Lamp in the Dark", sub: "Ambient · tanpura, bansuri, sea", src: "/media/music/ambient.mp3" },
 ];
 
-export const GALLERY = ["K02", "K03", "K04", "K05", "K06", "K07", "K08", "K09", "K10", "K11", "K12", "K13", "K14"];
+export const GALLERY = ["R2", "S7", "R1", "K02", "K03", "K04", "K05", "K06", "K08", "K09", "K10", "K11", "K12", "K13", "K14"];

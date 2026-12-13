@@ -12,7 +12,7 @@ export const revalidate = 300;
 export const metadata: Metadata = {
   title: { absolute: "The Cycle of Dharma — an illustrated mythological epic across three ages" },
   description:
-    "Nearly nine hundred thousand years after the last night of Lanka, a thought that says “I am the doer” wakes inside a machine. Three books out now; three more in March 2027.",
+    "Nearly nine hundred thousand years after the last night of Lanka, a thought that says “I am the doer” wakes inside a machine. Volume One out now; Volume Two in Spring 2027.",
   openGraph: {
     title: "The Cycle of Dharma",
     description: "An illustrated mythological epic across three ages. Who is the doer?",
@@ -54,7 +54,7 @@ export default async function Home() {
             <FilmButton />
             <a className="btn ghost" href="#books">The books</a>
           </div>
-          <p className="release">Three books out now &nbsp;·&nbsp; Three more in March 2027</p>
+          <p className="release">Volume One out now &nbsp;·&nbsp; Volume Two in Spring 2027</p>
         </div>
         <a className="scroll" href="#premise" aria-label="Scroll">⌄</a>
       </header>
@@ -104,7 +104,7 @@ export default async function Home() {
             </li>
           ))}
         </ol>
-        <div className="center"><FilmButton label="Watch the trailer · 83 s" className="btn" /></div>
+        <div className="center"><FilmButton label="Watch the trailer · 92 s" className="btn" /></div>
       </section>
 
       {/* BOOKS */}
@@ -123,7 +123,7 @@ export default async function Home() {
                         <span>{v.no}<br />{b.n}</span>
                       </div>
                     )}
-                    {b.status === "soon" && <div className="badge">March 2027</div>}
+                    {b.status === "soon" && <div className="badge">{v.no === "Volume Three" ? "Coming next" : "Spring 2027"}</div>}
                   </div>
                   <div className="hbook-copy">
                     <div className="bn">{v.no} · {b.n}</div>
@@ -135,7 +135,7 @@ export default async function Home() {
                         <span className="isbn">ISBN {b.isbn}</span>
                       </div>
                     ) : (
-                      <div className="buy"><span className="soonnote">Releasing March 2027</span></div>
+                      <div className="buy"><span className="soonnote">{v.no === "Volume Three" ? "Coming after Volume Two" : "Releasing Spring 2027"}</span></div>
                     )}
                   </div>
                 </article>
