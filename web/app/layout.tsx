@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/next'
-import { imFell, spectral, tiro } from './fonts'
+import { imFell, spectral, tiro, cinzel, cinzelDeco, garamond } from './fonts'
 import { SITE_URL } from '@/lib/manifest'
 import './globals.css'
 
@@ -16,7 +16,7 @@ const analytics = process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === '1'
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${imFell.variable} ${tiro.variable} ${spectral.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${imFell.variable} ${tiro.variable} ${spectral.variable} ${cinzel.variable} ${cinzelDeco.variable} ${garamond.variable}`} suppressHydrationWarning>
       <body>
         {children}
         {analytics && <Analytics />}

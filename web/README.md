@@ -6,7 +6,11 @@ media (MP4s, posters) to **Vercel Blob**, then calls this site's `POST /api/reva
 seconds without a deploy.
 
 ```
-app/page.tsx              landing: title, the three books, the published moments
+app/page.tsx              landing: cinematic home (trailer, journey timeline, six books, music, art) + published moments
+app/home/                 landing data (books, ISBNs, journey stops, tracks) and its scoped stylesheet
+components/home/          trailer modal, in-view clips, music player, gallery
+public/media/             trailer, clips, covers, art and music for the landing (covers, blurbs and paintings only —
+                          no manuscript text)
 app/v/[code]/page.tsx     watch page (EN | हिंदी, 16:9 / 9:16, poster, caption, the page's Sanskrit verse + meaning,
                           Open Graph / Twitter tags), the coming-soon page for disabled or unpublished links, chapter pages
 proxy.ts                  short links: /{code} → /v/{code}; destination overrides (e.g. YouTube) → 302
