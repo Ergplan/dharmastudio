@@ -81,11 +81,11 @@ export function AmbientToggle() {
   useAudioClaim('ambient', stop)
   return (
     <>
-      <audio ref={ref} src="/media/music/ambient.mp3" loop preload="none" />
+      <audio ref={ref} src="/media/music/theme.mp3" loop preload="none" />
       <button className={`amb ${on ? 'on' : ''}`} onClick={() => {
         const a = ref.current
         if (!a) return
-        if (on) { a.pause(); setOn(false) } else { claimAudio('ambient'); a.volume = 0.6; a.play().catch(() => {}); setOn(true) }
+        if (on) { a.pause(); setOn(false) } else { claimAudio('ambient'); a.volume = 0.8; a.play().catch(() => {}); setOn(true) }
       }} aria-label={on ? 'Turn sound off' : 'Turn sound on'}>
         <span className="eq"><i /><i /><i /></span>{on ? 'Sound on' : 'Sound off'}
       </button>
