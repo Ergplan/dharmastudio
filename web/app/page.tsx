@@ -104,7 +104,7 @@ export default async function Home() {
             </li>
           ))}
         </ol>
-        <div className="center"><FilmButton label="Watch the trailer · 92 s" className="btn" /></div>
+        <div className="center"><FilmButton label="Watch the trailer · 98 s" className="btn" /></div>
       </section>
 
       {/* BOOKS */}

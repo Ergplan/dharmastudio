@@ -70,8 +70,8 @@ export const JOURNEY: Stop[] = [
     text: "An old caretaker who hums Rama's name has been waiting for Kalki since Kurukshetra.",
     clips: ["S7", "K06", "K08"], book: "Volume Two · Book I · Spring 2027" },
   { era: "The immortals", when: "Snow and salt", title: "Parashurama and Ashwatthama",
-    text: "The sage of the axe in the snows, the duel he once fought at Kurukshetra, and the wanderer of the burned white desert.",
-    clips: ["K09", "K10", "K11"], book: "Volume Two · Book I · Spring 2027" },
+    text: "The sage of the axe, the duel he once fought with the young Bhishma at Kurukshetra, and the wanderer of the burned white desert.",
+    clips: ["D2", "D1", "K11"], book: "Volume Two · Book I · Spring 2027" },
   { era: "One per cent", when: "1193 and now", title: "Nalanda burns. A girl lights a lamp.",
     text: "As the Remembrance Index falls towards zero, one small flame is lit anyway.",
     clips: ["K12", "K13"], book: "Volume Two · Book II · Spring 2027" },
@@ -88,5 +88,5 @@ export const TRACKS: Track[] = [
 export const GALLERY = [
   "R2", "B1", "P_a10", "S7", "B4", "P_a24", "R1", "P_a6", "B3", "P_c122", "K02", "P_a46", "B5", "P_a12",
   "K03", "P_b16", "K04", "P_b72", "K05", "P_b88", "P_b76", "K06", "P_c44", "K08", "P_c116", "K09", "P_c89",
-  "K10", "P_c117", "K11", "P_c58", "P_c112", "K12", "P_c88", "K13", "B2", "K14",
+  "D1", "D2", "K10", "P_c117", "K11", "P_c58", "P_c112", "K12", "P_c88", "K13", "B2", "K14",
 ];
