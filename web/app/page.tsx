@@ -3,6 +3,7 @@ import { VOLUMES, JOURNEY, TRACKS, GALLERY, AMAZON } from "./home/data";
 import { InViewVideo, FilmButton } from "@/components/home/media";
 import Music, { AmbientToggle } from "@/components/home/Music";
 import Gallery from "@/components/home/Gallery";
+import HeroVideo from "@/components/home/HeroVideo";
 import MomentCards from "@/components/MomentCards";
 import { getManifest } from "@/lib/manifest";
 import "./home/home.css";
@@ -44,7 +45,7 @@ export default async function Home() {
 
       {/* HERO */}
       <header id="top" className="hero">
-        <video className="hero-bg" src="/media/hero_loop.mp4" poster="/media/clips/B1.jpg" autoPlay muted loop playsInline />
+        <HeroVideo />
         <div className="hero-shade" />
         <div className="hero-copy">
           <p className="kicker">An illustrated historical epic across three ages</p>

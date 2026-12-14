@@ -162,3 +162,5 @@
 .home .moments .card { background: rgba(255,255,255,.04); border-color: rgba(227,189,122,.2); color: var(--cream); }
 .home .moments .card b { color: var(--gold); }
 html:has(.home) { scroll-behavior: smooth; }
+
+@media (max-aspect-ratio: 1/1) { .home .modal-inner video { aspect-ratio: 9/16; max-height: 88vh; width: auto; margin: 0 auto; } }
