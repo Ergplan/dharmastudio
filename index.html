@@ -54,7 +54,7 @@ input{width:132px;font-size:16px}
 <canvas id="c"></canvas>
 <header>
   <h1 id="title">Dwaraka · 16,108 houses</h1>
-  <p id="hint">From the sky, the city is Krishna's face. Every palace is the house of one queen. Tap a palace to visit it, then step inside.</p>
+  <p id="hint">From the sky, the city is Krishna's face. Every palace is the house of one queen. Fly down to its streets, gardens and lotus ponds, tap a palace to visit it, then step inside.</p>
 </header>
 <div id="bar">
   <button class="main" id="bSky">View from the sky</button>
@@ -91,8 +91,9 @@ fetch('city.json').then(r => r.json()).then(start).catch(e => { $('load').textCo
 
 // ---- a small builder for flat-shaded geometry with painted textures ----
 class Geo {
-  constructor() { this.p = []; this.u = []; this.w = []; this.c = []; }
+  constructor(def) { this.p = []; this.u = []; this.w = []; this.c = []; this.def = def || null; }
   tri(a, b, c, ua, ub, uc, wash = 0, col = null) {
+    col = col || this.def;
     this.p.push(...a, ...b, ...c); this.u.push(...ua, ...ub, ...uc); this.w.push(wash, wash, wash);
     if (col) this.c.push(...col, ...col, ...col);
   }
@@ -111,13 +112,13 @@ class Geo {
   }
   lathe(cx, cz, prof, seg, R, wash, o = {}) {            // prof: [radius, height] from the bottom up
     R = R || [0, 0, 1, 1];
-    const rot = o.rot || 0, y0 = prof[0][1], yN = prof[prof.length - 1][1], span = o.span || 1;
+    const rot = o.rot || 0, y0 = prof[0][1], dy = (prof[prof.length - 1][1] - y0) || 1, span = o.span || 1;
     const pt = (r, y, a) => [cx + r * Math.sin(a), y, cz + r * Math.cos(a)];
     for (let i = 0; i < seg; i++) {
       const a0 = rot + i * 2 * Math.PI / seg, a1 = rot + (i + 1) * 2 * Math.PI / seg;
       for (let j = 0; j < prof.length - 1; j++) {
         const [r0, h0] = prof[j], [r1, h1] = prof[j + 1];
-        const v0 = R[1] + (R[3] - R[1]) * (h0 - y0) / (yN - y0), v1 = R[1] + (R[3] - R[1]) * (h1 - y0) / (yN - y0);
+        const v0 = R[1] + (R[3] - R[1]) * (h0 - y0) / dy, v1 = R[1] + (R[3] - R[1]) * (h1 - y0) / dy;
         this.quad(pt(r0, h0, a0), pt(r0, h0, a1), pt(r1, h1, a1), pt(r1, h1, a0), [R[0], v0, R[0] + (R[2] - R[0]) * span, v1], wash, o.col);
       }
     }
@@ -156,9 +157,10 @@ function start(d) {
   const TOPY = 1.44;                                            // height of a palace before scaling
   H.forEach(h => {
     h.hy = (h.s === 2 ? 1 : .85 + ((h.n * 7919) % 97) / 97 * .45);
-    h.sx = .8 * h.s; h.sy = .9 * h.hy * h.s;                    // narrower than its plot, so there are streets to walk
-    h.v = h.s === 2 ? 0 : h.n % 3; h.top = TOPY * h.sy; h.beam = h.s === 2 ? 26 : 16;
+    h.sx = .64 * h.s; h.sy = .9 * h.hy * h.s;                   // the palace stands in the middle of its plot, with a yard around it
+    h.v = h.s === 2 ? 0 : h.n % 8; h.yd = (h.n * 31) % 3; h.top = TOPY * h.sy; h.beam = h.s === 2 ? 26 : 16;
     h.m = new THREE.Matrix4().compose(new V3(h.x, 0, h.z), new THREE.Quaternion(), new V3(h.sx, h.sy, h.sx));
+    h.my = new THREE.Matrix4().compose(new V3(h.x, 0, h.z), new THREE.Quaternion(), new V3(h.s, h.s, h.s));
   });
 
   const canvas = $('c');
@@ -170,9 +172,9 @@ function start(d) {
   scene.fog = new THREE.Fog(HORIZON, 430, 1600);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.12, 4000);
   const controls = new THREE.OrbitControls(camera, canvas);
-  Object.assign(controls, { enableDamping: true, dampingFactor: .08, maxPolarAngle: Math.PI / 2 - .03, minDistance: .5, maxDistance: 520, screenSpacePanning: false });
+  Object.assign(controls, { enableDamping: true, dampingFactor: .08, maxPolarAngle: Math.PI / 2 - .03, minDistance: .3, maxDistance: 520, screenSpacePanning: false });
 
-  scene.add(new THREE.AmbientLight(0xffffff, .66));
+  const amb = new THREE.AmbientLight(0xffffff, .66); scene.add(amb);
   const sun = new THREE.DirectionalLight(0xfff1d6, .52); sun.position.set(.35, 1, .45); scene.add(sun);
 
   // painted textures
@@ -209,7 +211,8 @@ function start(d) {
 
   // island and streets: the paving takes the colours of the face
   const stone = new THREE.MeshLambertMaterial({ color: '#c9a25c' });
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(COLS + 10, 2, ROWS + 10), stone); slab.position.y = -1.01; scene.add(slab);
+  const MARGIN = 22, wx = COLS / 2 + MARGIN, wz = ROWS / 2 + MARGIN;
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(2 * wx + 8, 2, 2 * wz + 8), stone); slab.position.y = -1.05; scene.add(slab);
   const ft = new Uint8Array(COLS * ROWS * 3);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) for (let k = 0; k < 3; k++)
     ft[((ROWS - 1 - r) * COLS + c) * 3 + k] = cells[(r * COLS + c) * 3 + k];
@@ -217,7 +220,7 @@ function start(d) {
   const streets = new THREE.Mesh(new THREE.PlaneGeometry(COLS, ROWS), new THREE.ShaderMaterial({
     uniforms: { face: { value: face }, pav: { value: tex('tex/paving.jpg', THREE.RepeatWrapping) }, g: { value: new THREE.Vector2(COLS, ROWS) } },
     vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform sampler2D face,pav;uniform vec2 g;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(face,u).rgb*(.26+.5*texture2D(pav,u*g).r),1.);}'
+    fragmentShader: 'uniform sampler2D face,pav;uniform vec2 g;varying vec2 u;void main(){gl_FragColor=vec4(texture2D(face,u).rgb*(.36+.56*texture2D(pav,u*g).r),1.);}'
   }));
   streets.rotation.x = -Math.PI / 2; streets.position.y = .01; scene.add(streets);
 
@@ -226,6 +229,13 @@ function start(d) {
   stoneM.onBeforeCompile = s => {
     s.vertexShader = 'attribute float wash;\n' + s.vertexShader.replace('#include <color_vertex>',
       '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n vColor.xyz = mix( vColor.xyz, vec3( 1.0 ), wash );\n#endif');
+  };
+  // seen from high above, the far palaces widen to fill their plots, so the face reads as a clean mosaic
+  const inflate = { value: 1 }, flatten = { value: 1 }, farM = stoneM.clone();
+  farM.onBeforeCompile = s => {
+    s.uniforms.inflate = inflate; s.uniforms.flatten = flatten;
+    s.vertexShader = 'attribute float wash;\nuniform float inflate, flatten;\n' + s.vertexShader.replace('#include <color_vertex>',
+      '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n vColor.xyz = mix( vColor.xyz, vec3( 1.0 ), wash );\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.xz *= inflate; transformed.y *= flatten;');
   };
   const goldM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 
@@ -245,22 +255,24 @@ function start(d) {
     g.box(0, .33, .375, .31, .025, .1, frieze(F), PAVE, .4);
     g.lathe(0, .375, [[.11, .342], [.07, .39], [0, .43]], 4, sub(SPIRE[1], 0, 0, .25, .2), .3, { rot: Math.PI / 4 });
   }
-  function crown(g, t, y, k = 1) {                            // ribbed amalaka stone, golden kalash and flag
-    g.lathe(0, 0, [[.08 * k, y], [.125 * k, y + .018 * k], [.125 * k, y + .05 * k], [.065 * k, y + .07 * k]], 10, frieze(SIDE), .2);
-    kalash(t, y + .07 * k, k);
-    const f = y + .24 * k;
-    t.box(0, f + .13 * k, 0, .012 * k, .26 * k, .012 * k, null, null, 0, GOLD);
-    t.tri([.006 * k, f + .26 * k, 0], [.006 * k, f + .16 * k, 0], [.19 * k, f + .21 * k, 0], [0, 0], [0, 0], [0, 0], 0, SAFFRON);
+  function crown(g, t, y, k = 1, x = 0, z = 0) {                // ribbed amalaka stone, golden kalash and flag
+    g.lathe(x, z, [[.08 * k, y], [.125 * k, y + .018 * k], [.125 * k, y + .05 * k], [.065 * k, y + .07 * k]], 10, frieze(SIDE), .2);
+    kalash(t, y + .07 * k, k, x, z); flag(t, y + .24 * k, k, x, z);
   }
-  function kalash(t, y, k = 1) {
-    t.lathe(0, 0, [[.02 * k, y], [.052 * k, y + .03 * k], [.036 * k, y + .075 * k], [.013 * k, y + .095 * k], [.03 * k, y + .11 * k], [0, y + .17 * k]], 6, null, 0, { col: GOLD });
+  function flag(t, f, k = 1, x = 0, z = 0) {
+    t.box(x, f + .13 * k, z, .012 * k, .26 * k, .012 * k, null, null, 0, GOLD);
+    t.tri([x + .006 * k, f + .26 * k, z], [x + .006 * k, f + .16 * k, z], [x + .19 * k, f + .21 * k, z], [0, 0], [0, 0], [0, 0], 0, SAFFRON);
+  }
+  function kalash(t, y, k = 1, x = 0, z = 0) {
+    t.lathe(x, z, [[.02 * k, y], [.052 * k, y + .03 * k], [.036 * k, y + .075 * k], [.013 * k, y + .095 * k], [.03 * k, y + .11 * k], [0, y + .17 * k]], 6, null, 0, { col: GOLD });
   }
   const YS = [.47, .60, .74, .88, 1.02, 1.14, 1.20];
   function palace(v) {
-    const g = new Geo(), t = new Geo(), F = FRONT[v];
-    base(g, F); porch(g, F);
+    const g = new Geo(), t = new Geo(), F = FRONT[v % 3], S2 = Math.SQRT2, Q = Math.PI / 4;
+    if (v !== 7) base(g, F);
+    porch(g, F);
     if (v === 0) {                                            // Nagara: a tall curved spire with four half-spires leaning on it
-      g.lathe(0, 0, [.33, .315, .28, .23, .17, .115, .085].map((r, i) => [r, YS[i]]), 8, SPIRE[0], .12, { rot: Math.PI / 8, span: .5 });
+      g.lathe(0, 0, [.33, .315, .28, .23, .17, .115, .085].map((r, i) => [r, YS[i]]), 8, SPIRE[0], .12, { rot: Q / 2, span: .5 });
       for (const [x, z] of [[.22, 0], [-.22, 0], [0, .22], [0, -.22]])
         g.lathe(x, z, [[.13, .47], [.12, .58], [.095, .70], [.055, .80], [0, .88]], 6, sub(SPIRE[0], 0, 0, .5, .5), .12);
       crown(g, t, 1.20);
@@ -273,18 +285,65 @@ function start(d) {
       g.lathe(0, 0, [[.1, 1.02], [.108, 1.06], [.088, 1.10], [.05, 1.13], [0, 1.146]], 8, sub(SPIRE[1], 0, 0, .25, .2), .12);
       for (const x of [-.335, .335]) for (const z of [-.335, .335]) {
         g.box(x, .52, z, .05, .1, .05, pilaster, PAVE, .45);
-        g.lathe(x, z, [[.055, .57], [.04, .615], [0, .655]], 4, sub(SPIRE[1], 0, 0, .25, .2), .2, { rot: Math.PI / 4 });
+        g.lathe(x, z, [[.055, .57], [.04, .615], [0, .655]], 4, sub(SPIRE[1], 0, 0, .25, .2), .2, { rot: Q });
       }
-      kalash(t, 1.14, 1.15);
-      t.box(0, 1.45, 0, .012, .26, .012, null, null, 0, GOLD);
-      t.tri([.006, 1.58, 0], [.006, 1.48, 0], [.19, 1.53, 0], [0, 0], [0, 0], [0, 0], 0, SAFFRON);
-    } else {                                                  // a square spire ringed by eight small spires
-      g.lathe(0, 0, [.32, .305, .27, .22, .16, .105, .08].map((a, i) => [a * Math.SQRT2, YS[i]]), 4, SPIRE[0], .12, { rot: Math.PI / 4 });
+      kalash(t, 1.14, 1.15); flag(t, 1.32);
+    } else if (v === 2) {                                     // a square spire ringed by eight small spires
+      g.lathe(0, 0, [.32, .305, .27, .22, .16, .105, .08].map((a, i) => [a * S2, YS[i]]), 4, SPIRE[0], .12, { rot: Q });
       for (const [x, z] of [[.3, 0], [-.3, 0], [0, .3], [0, -.3]])
-        g.lathe(x, z, [[.12, .47], [.11, .60], [.08, .74], [.04, .86], [0, .93]], 4, sub(SPIRE[0], 0, 0, .5, .5), .12, { rot: Math.PI / 4 });
+        g.lathe(x, z, [[.12, .47], [.11, .60], [.08, .74], [.04, .86], [0, .93]], 4, sub(SPIRE[0], 0, 0, .5, .5), .12, { rot: Q });
       for (const x of [-.29, .29]) for (const z of [-.29, .29])
-        g.lathe(x, z, [[.1, .47], [.085, .58], [.045, .68], [0, .74]], 4, sub(SPIRE[0], 0, 0, .5, .4), .12, { rot: Math.PI / 4 });
+        g.lathe(x, z, [[.1, .47], [.085, .58], [.045, .68], [0, .74]], 4, sub(SPIRE[0], 0, 0, .5, .4), .12, { rot: Q });
       crown(g, t, 1.20);
+    } else if (v === 3) {                                     // gopuram: a long tiered tower with a barrel roof and a row of kalashas
+      [[.33, .22], [.28, .18], [.23, .14], [.18, .1]].forEach(([ax, az], j) => {
+        const y = .47 + j * .13;
+        g.box(0, y + .055, 0, 2 * ax, .11, 2 * az, sub(SPIRE[1], 0, j / 4, 1, (j + 1) / 4), PAVE, .12);
+        g.box(0, y + .12, 0, 2 * ax + .04, .02, 2 * az + .04, frieze(F), PAVE, .28);
+      });
+      const y0 = .99, ax = .17, r = .1, P = a => [y0 + r * Math.sin(a), r * Math.cos(a)];
+      for (let i = 0; i < 6; i++) {
+        const [ya, za] = P(Math.PI * i / 6), [yb, zb] = P(Math.PI * (i + 1) / 6);
+        g.quad([-ax, ya, za], [ax, ya, za], [ax, yb, zb], [-ax, yb, zb], sub(SPIRE[1], 0, .8, .5, 1), .12);
+        for (const x of [-ax, ax]) { g.tri([x, y0, 0], [x, ya, za], [x, yb, zb], [.1, .6], [.1, .7], [.2, .7], .2); g.tri([x, y0, 0], [x, yb, zb], [x, ya, za], [.1, .6], [.2, .7], [.1, .7], .2); }
+      }
+      for (const x of [-.11, 0, .11]) kalash(t, 1.085, .62, x, 0);
+      flag(t, 1.17, .8);
+    } else if (v === 4) {                                     // a jewel palace with a great lotus dome and four small domes
+      g.lathe(0, 0, [[.25, .47], [.25, .54]], 10, frieze(F), .3);
+      g.lathe(0, 0, [[.225, .54], [.285, .63], [.28, .75], [.2, .87], [.1, .96], [.035, 1.01], [0, 1.06]], 10, SPIRE[1], .12, { span: .4 });
+      for (const x of [-.28, .28]) for (const z of [-.28, .28]) {
+        g.lathe(x, z, [[.058, .47], [.058, .56]], 6, pilaster, .45);
+        g.lathe(x, z, [[.05, .56], [.078, .61], [.062, .68], [.02, .73], [0, .76]], 6, sub(SPIRE[1], 0, 0, .25, .2), .15);
+        kalash(t, .75, .45, x, z);
+      }
+      kalash(t, 1.05, 1.1); flag(t, 1.22);
+    } else if (v === 5) {                                     // a two-storey haveli with a balcony, roof pavilion and corner domes
+      const a = .25, y0 = .47, y1 = .8;
+      g.quad([-a, y0, a], [a, y0, a], [a, y1, a], [-a, y1, a], F, .5);
+      g.quad([a, y0, a], [a, y0, -a], [a, y1, -a], [a, y1, a], SIDE, .5);
+      g.quad([a, y0, -a], [-a, y0, -a], [-a, y1, -a], [a, y1, -a], F, .5);
+      g.quad([-a, y0, -a], [-a, y0, a], [-a, y1, a], [-a, y1, -a], SIDE, .5);
+      g.box(0, .815, 0, .58, .03, .58, frieze(F), PAVE, .35);
+      g.box(0, .6, .275, .2, .09, .06, sub(SIDE, .36, .35, .64, .8), PAVE, .45);
+      g.box(0, .875, 0, .2, .09, .2, sub(SIDE, .36, .35, .64, .8), PAVE, .45);
+      g.lathe(0, 0, [[.17 * S2, .92], [.09 * S2, .99], [0, 1.05]], 4, sub(SPIRE[1], 0, 0, .25, .2), .15, { rot: Q });
+      for (const x of [-.3, .3]) for (const z of [-.3, .3])
+        g.lathe(x, z, [[.05, .47], [.05, .54], [.07, .58], [.05, .64], [0, .69]], 6, sub(SPIRE[1], 0, 0, .25, .2), .2);
+      kalash(t, 1.04, .8); flag(t, 1.16, .9);
+    } else if (v === 6) {                                     // a pillared hall in front and the spire over the shrine behind
+      g.lathe(0, .15, [[.19 * S2, .47], [.14 * S2, .56], [.07 * S2, .64], [0, .7]], 4, SPIRE[1], .12, { rot: Q, span: .5 });
+      g.lathe(0, -.13, [.21, .2, .178, .147, .11, .075, .056].map((r, i) => [r, YS[i]]), 8, SPIRE[0], .12, { rot: Q / 2, span: .4 });
+      kalash(t, .69, .6, 0, .15);
+      crown(g, t, 1.20, .78, 0, -.13);
+    } else {                                                  // an eight-sided pavilion with a tiered conical roof
+      const o = { rot: -Q / 2 };
+      g.lathe(0, 0, [[.44, 0], [.44, .06], [0, .06]], 8, band(F), .4, o);
+      g.box(0, .015, .44, .26, .03, .08, band(F), PAVE, .45);
+      g.lathe(0, 0, [[.36, .06], [.36, .44]], 8, sub(F, .3, 0, .7, 1), .5, o);
+      g.lathe(0, 0, [[.4, .44], [.4, .47], [0, .47]], 8, frieze(F), .35, o);
+      g.lathe(0, 0, [[.39, .47], [.27, .6], [.29, .6], [.18, .76], [.2, .76], [.09, .95], [.11, .95], [.045, 1.12]], 8, SPIRE[1], .12, { rot: -Q / 2, span: .5 });
+      crown(g, t, 1.12, .8);
     }
     return [g.build(), t.build()];
   }
@@ -300,17 +359,50 @@ function start(d) {
     return [g.build(), t.build()];
   }
 
+  // ---- what stands in each yard: a tulsi by the door, and a garden, trees or a lotus pond ----
+  const yardT = tex('tex/yard.jpg'), yardM = new THREE.MeshLambertMaterial({ map: yardT, vertexColors: true });
+  const YE = 2 / 512, ycell = (i, j) => [i / 2 + YE, .5 - j * .5 + YE, (i + 1) / 2 - YE, 1 - j * .5 - YE];
+  const LOTUS = ycell(0, 0), LAWN = ycell(1, 0), LEAF = ycell(0, 1), WHITE = sub(ycell(1, 1), .3, .3, .7, .7);
+  const CREAM = [1, .95, .84], OCHRE = [.95, .52, .3], BARK = [.45, .3, .18], GREEN = [[.7, .95, .55], [.85, 1, .62], [.55, .82, .5]], BLOOM = [[1, .62, .78], [1, .86, .35]];
+  function tulsi(g, x, z) {                                   // tulsi vrindavan: a small painted pedestal with the plant growing from it and a lamp in front
+    g.box(x, .02, z, .1, .04, .1, WHITE, WHITE, 0, CREAM);
+    g.box(x, .075, z, .068, .07, .068, WHITE, WHITE, 0, OCHRE);
+    g.box(x, .116, z, .09, .012, .09, WHITE, WHITE, 0, CREAM);
+    g.lathe(x, z, [[.014, .12], [.05, .16], [.062, .215], [.036, .265], [0, .3]], 6, sub(LEAF, 0, 0, .5, .5), 0, { col: GREEN[0] });
+    g.lathe(x, z + .066, [[.013, .04], [0, .07]], 4, WHITE, 0, { col: [1, .8, .3] });
+  }
+  const bush = (g, x, z, r, col) => g.lathe(x, z, [[r * .7, 0], [r, r * .6], [r * .75, r * 1.2], [0, r * 1.6]], 6, sub(LEAF, 0, 0, .5, .5), 0, { col });
+  function treeAt(g, x, z, h, col, w = .085) {
+    g.lathe(x, z, [[.02, 0], [.013, h * .45]], 5, WHITE, 0, { col: BARK });
+    g.lathe(x, z, [[w * .25, h * .36], [w * .8, h * .5], [w, h * .7], [w * .65, h * .9], [0, h]], 7, LEAF, 0, { col, span: .5 });
+  }
+  function pondAt(g, x, z, r) {
+    g.lathe(x, z, [[r + .025, 0], [r + .025, .022], [r, .022], [r, .012]], 8, WHITE, 0, { col: CREAM });
+    const uv = (a, k) => [LOTUS[0] + (LOTUS[2] - LOTUS[0]) * (.5 + k * Math.sin(a)), LOTUS[1] + (LOTUS[3] - LOTUS[1]) * (.5 + k * Math.cos(a))];
+    for (let i = 0; i < 8; i++) { const a0 = i * Math.PI / 4, a1 = a0 + Math.PI / 4;
+      g.tri([x, .013, z], [x + r * Math.sin(a0), .013, z + r * Math.cos(a0)], [x + r * Math.sin(a1), .013, z + r * Math.cos(a1)], uv(0, 0), uv(a0, .24), uv(a1, .24)); }
+  }
+  const bed = (g, x, z, w, d2) => g.box(x, .012, z, w, .024, d2, WHITE, sub(LAWN, .2, .2, .4, .4), 0);
+  function yard(k) {
+    const g = new Geo([1, 1, 1]);
+    if (k === 0) { tulsi(g, .36, .37); pondAt(g, -.35, .36, .085); treeAt(g, -.35, -.36, .46, GREEN[1]); bush(g, .37, -.38, .06, GREEN[2]); bush(g, .38, -.12, .045, BLOOM[0]); }
+    else if (k === 1) { tulsi(g, -.36, .37); bed(g, .39, 0, .13, .5); bed(g, -.39, -.14, .13, .36); treeAt(g, .35, -.38, .4, GREEN[2]); bush(g, .36, .38, .05, BLOOM[1]); bush(g, -.37, -.4, .05, GREEN[1]); }
+    else { tulsi(g, .36, .37); treeAt(g, -.35, -.37, .5, GREEN[1]); treeAt(g, .35, -.37, .38, GREEN[0]); bush(g, -.37, .38, .055, BLOOM[0]); bush(g, -.38, .2, .045, GREEN[2]); pondAt(g, 0, -.4, .07); }
+    return g.build();
+  }
+
   // all 16,108 palaces in their simple form
   const col = new THREE.Color(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
   const [farG, finG] = farPalace();
-  const far = new THREE.InstancedMesh(farG, stoneM, TOTAL), fin = new THREE.InstancedMesh(finG, goldM, TOTAL);
+  const far = new THREE.InstancedMesh(farG, farM, TOTAL), fin = new THREE.InstancedMesh(finG, goldM, TOTAL);
   H.forEach((h, i) => { far.setMatrixAt(i, h.m); fin.setMatrixAt(i, h.m); far.setColorAt(i, col.setRGB(...h.rgb)); });
   far.frustumCulled = fin.frustumCulled = false; scene.add(far, fin);
 
   // the palaces near the viewer in full carved detail
-  const NEAR = 1500, RAD = small ? 10 : 15;
-  const det = [0, 1, 2].map(v => {
-    const [g, t] = palace(v);
+  const NEAR = 1500, RAD = small ? 10 : 16;
+  const shapes = [0, 1, 2, 3, 4, 5, 6, 7].map(palace);
+  const yards = [0, 1, 2].map(k => { const m = new THREE.InstancedMesh(yard(k), yardM, NEAR); m.count = 0; m.frustumCulled = false; scene.add(m); return m; });
+  const det = shapes.map(([g, t]) => {
     const body = new THREE.InstancedMesh(g, stoneM, NEAR), trim = new THREE.InstancedMesh(t, goldM, NEAR);
     body.setColorAt(0, col.setRGB(1, 1, 1)); body.count = trim.count = 0; body.frustumCulled = trim.frustumCulled = false;
     scene.add(body, trim); return { body, trim };
@@ -326,23 +418,25 @@ function start(d) {
     nearKey = key;
     for (const i of nearSet) { far.setMatrixAt(i, H[i].m); fin.setMatrixAt(i, H[i].m); }
     nearSet = [];
-    const n = [0, 0, 0];
+    const n = [0, 0, 0, 0, 0, 0, 0, 0], ny = [0, 0, 0];
     if (on) for (let r = Math.max(0, gr - RAD); r <= Math.min(ROWS - 1, gr + RAD); r++) for (let c = Math.max(0, gc - RAD); c <= Math.min(COLS - 1, gc + RAD); c++) {
       if ((r - gr) * (r - gr) + (c - gc) * (c - gc) > RAD * RAD) continue;
       const i = cellHouse[r * COLS + c]; if (mark[i]) continue;
       mark[i] = 1; nearSet.push(i);
       const h = H[i], m = det[h.v];
       m.body.setMatrixAt(n[h.v], h.m); m.trim.setMatrixAt(n[h.v], h.m); m.body.setColorAt(n[h.v], col.setRGB(...h.rgb)); n[h.v]++;
+      yards[h.yd].setMatrixAt(ny[h.yd]++, h.my);
       far.setMatrixAt(i, ZERO); fin.setMatrixAt(i, ZERO);
     }
     for (const i of nearSet) mark[i] = 0;
     det.forEach((m, v) => { m.body.count = m.trim.count = n[v]; m.body.instanceMatrix.needsUpdate = m.trim.instanceMatrix.needsUpdate = m.body.instanceColor.needsUpdate = true; });
+    yards.forEach((m, k) => { m.count = ny[k]; m.instanceMatrix.needsUpdate = true; });
     far.instanceMatrix.needsUpdate = fin.instanceMatrix.needsUpdate = true;
   }
 
   // city wall, towers and the great gate on the sea front
   const rampT = tex('tex/rampart.jpg', THREE.RepeatWrapping), rampM = new THREE.MeshLambertMaterial({ map: rampT });
-  const wx = COLS / 2 + 4, wz = ROWS / 2 + 4, wg = new Geo(), mg = new Geo(), tg = new Geo();
+  const wg = new Geo(), mg = new Geo(), tg = new Geo();
   [[0, -wz, 2 * wx, .9], [-wx, 0, .9, 2 * wz], [wx, 0, .9, 2 * wz], [-(wx + 7) / 2, wz, wx - 7, .9], [(wx + 7) / 2, wz, wx - 7, .9]].forEach(([x, z, sx, sz]) =>
     wg.box(x, 1.25, z, sx, 2.5, sz, [0, 0, Math.max(sx, sz) / 5, 1], [0, .03, Math.max(sx, sz) / 5, .12]));
   [[-wx, -wz], [wx, -wz], [-wx, wz], [wx, wz], [0, -wz], [-wx, 0], [wx, 0], [-7, wz], [7, wz]].forEach(([x, z]) => {
@@ -363,6 +457,41 @@ function start(d) {
   }
   scene.add(new THREE.Mesh(wg.build(), rampM), new THREE.Mesh(mg.build(), stoneM), new THREE.Mesh(tg.build(), goldM));
 
+  // the gardens between the palaces and the wall
+  { const gg = new Geo(), hx = COLS / 2, hz = ROWS / 2;                                                                   // a lawn all round the city, not under it
+    for (const [x0, x1, z0, z1] of [[-wx, wx, -wz, -hz], [-wx, wx, hz, wz], [-wx, -hx, -hz, hz], [hx, wx, -hz, hz]])
+      gg.quad([x0, .004, z1], [x1, .004, z1], [x1, .004, z0], [x0, .004, z0], [x0 / 12, -z1 / 12, x1 / 12, -z0 / 12]);
+    scene.add(new THREE.Mesh(gg.build(), new THREE.MeshLambertMaterial({ map: tex('tex/garden.jpg', THREE.RepeatWrapping) })));
+    const pg = new Geo([1, 1, 1]), lg = new Geo(), SAND = [.96, .9, .76], cx = COLS / 2 + MARGIN / 2, cz = ROWS / 2 + MARGIN / 2;
+    pg.quad([-3, .012, wz], [3, .012, wz], [3, .012, ROWS / 2], [-3, .012, ROWS / 2], WHITE, 0, SAND);                    // the avenue from the gate
+    const tanks = [[-cx, -40, 12, 24], [cx, -40, 12, 24], [-cx, 40, 12, 24], [cx, 40, 12, 24], [-28, -cz, 26, 12], [28, -cz, 26, 12], [-31, cz, 26, 12], [31, cz, 26, 12]];
+    for (const [x, z, w, d2] of tanks) {                                                                                    // stepped lotus tanks
+      for (const [k, y] of [[1.6, .1], [.8, .22]]) for (const [bx, bz, sx, sz] of [[x, z - d2 / 2 - k / 2, w + 2 * k, k], [x, z + d2 / 2 + k / 2, w + 2 * k, k], [x - w / 2 - k / 2, z, k, d2], [x + w / 2 + k / 2, z, k, d2]])
+        pg.box(bx, y / 2, bz, sx, y, sz, WHITE, WHITE, 0, SAND);
+      lg.quad([x - w / 2, .06, z + d2 / 2], [x + w / 2, .06, z + d2 / 2], [x + w / 2, .06, z - d2 / 2], [x - w / 2, .06, z - d2 / 2], [0, 0, w / 7, d2 / 7]);
+    }
+    scene.add(new THREE.Mesh(pg.build(), yardM), new THREE.Mesh(lg.build(), new THREE.MeshLambertMaterial({ map: tex('tex/lotus.jpg', THREE.RepeatWrapping) })));
+    const shrines = [[-cx, 0, 0], [cx, 0, 4], [0, -cz, 2], [-13, cz, 6], [13, cz, 3], [-cx, -cz, 7], [cx, -cz, 1], [-cx, cz, 4], [cx, cz, 0]];
+    for (const [x, z, v] of shrines) for (const [geo, mat] of [[shapes[v][0], stoneM], [shapes[v][1], goldM]]) {            // great temples in white marble
+      const m = new THREE.Mesh(geo, mat); m.position.set(x, 0, z); m.scale.setScalar(8); scene.add(m);
+    }
+    const tr = new Geo([1, 1, 1]);                                                                                          // groves
+    tr.lathe(0, 0, [[.05, 0], [.035, .45]], 5, WHITE, 0, { col: BARK });
+    tr.lathe(0, 0, [[.08, .36], [.26, .5], [.32, .7], [.2, .9], [0, 1]], 7, LEAF, 0, { col: [.8, 1, .62], span: .5 });
+    const NT = small ? 500 : 1300, grove = new THREE.InstancedMesh(tr.build(), yardM.clone(), NT), tm = new THREE.Matrix4(), tq = new THREE.Quaternion();
+    let seed = 16108; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0, tries = 0; i < NT && tries < 40000; tries++) {
+      const x = (rnd() * 2 - 1) * (wx - 2.5), z = (rnd() * 2 - 1) * (wz - 2.5);
+      if (Math.abs(x) < COLS / 2 + 2 && Math.abs(z) < ROWS / 2 + 2) continue;
+      if (Math.abs(x) < 5 && z > 0) continue;
+      if (tanks.some(([a, b, w, d2]) => Math.abs(x - a) < w / 2 + 3 && Math.abs(z - b) < d2 / 2 + 3) || shrines.some(([a, b]) => Math.hypot(x - a, z - b) < 6.5)) continue;
+      const k = 2.2 + rnd() * 2.6, tall = rnd() < .3;
+      tm.compose(new V3(x, 0, z), tq, new V3(tall ? k * .6 : k, tall ? k * 1.5 : k, tall ? k * .6 : k)); grove.setMatrixAt(i, tm);
+      grove.setColorAt(i, col.setRGB(.75 + rnd() * .25, .85 + rnd() * .15, .7 + rnd() * .3)); i++;
+    }
+    grove.frustumCulled = false; scene.add(grove);
+  }
+
   // a beacon of light over every painted house
   const lit = d.painted.map(p => H[p.n - 1]);
   const m4 = new THREE.Matrix4(), q0 = new THREE.Quaternion();
@@ -382,7 +511,7 @@ function start(d) {
   }
   const skyPos = () => {
     const t = Math.tan(camera.fov * Math.PI / 360);
-    const dist = Math.max((ROWS / 2 + 12) / t, (COLS / 2 + 10) / (t * camera.aspect));
+    const dist = Math.max((ROWS / 2 + MARGIN + 7) / t, (COLS / 2 + MARGIN + 6) / (t * camera.aspect));
     return new V3(0, dist, dist * .002);
   };
   const toSky = ms => flyTo(skyPos(), new V3(0, 0, 0), ms);
@@ -391,7 +520,7 @@ function start(d) {
   // the card
   function show(h) {
     const p = painted.get(h.n); cur = h;
-    ring.position.set(h.x, .07, h.z); ring.scale.setScalar(h.s * .9); ring.visible = true;
+    ring.position.set(h.x, .07, h.z); ring.scale.setScalar(h.s * .98); ring.visible = true;
     $('cNo').textContent = 'House ' + h.n.toLocaleString('en-IN') + ' of 16,108';
     $('cName').textContent = h.queen ? 'Queen ' + h.queen.name : p ? p.name : "A princess's palace";
     const body = $('cBody'); body.textContent = '';
@@ -405,7 +534,7 @@ function start(d) {
     } else add('p', 'Awaiting its painting. Twenty-one houses are painted at a time.', 'wait');
     $('card').classList.add('on'); document.body.classList.add('open'); $('hint').style.display = 'none';
     const k = h.s === 2 ? 1.8 : 1;
-    flyTo(new V3(h.x + 1.1 * k, h.top + .55 * k, h.z + 2.7 * k), new V3(h.x, h.top * .42, h.z), 1400);
+    flyTo(new V3(h.x + .9 * k, h.top + .4 * k, h.z + 2.3 * k), new V3(h.x, h.top * .4, h.z), 1400);
   }
   const hide = () => { $('card').classList.remove('on'); document.body.classList.remove('open'); ring.visible = false; };
   const zoom = src => { $('big').firstElementChild.src = src; $('big').classList.add('on'); };
@@ -475,7 +604,7 @@ function start(d) {
   }
   function enter(h) {
     const my = ++seq; hide(); cur = h;
-    flyTo(new V3(h.x, .3 * h.sy, h.z + 1.1 * h.s), new V3(h.x, .27 * h.sy, h.z + .3 * h.s), 1300);
+    flyTo(new V3(h.x, .24 * h.sy, h.z + .68 * h.s), new V3(h.x, .2 * h.sy, h.z + .2 * h.s), 1300);
     setTimeout(() => {
       if (my !== seq) return; $('veil').classList.add('on');
       setTimeout(() => { if (my === seq) openRoom(h); $('veil').classList.remove('on'); }, still ? 0 : 480);
@@ -587,7 +716,8 @@ function start(d) {
         if (u === 1) fly = null;
       }
       controls.update(); lod();
-      const nr = Math.max(.03, Math.min(1, camera.position.y * .12)); if (Math.abs(nr - camera.near) > nr * .2) { camera.near = nr; camera.updateProjectionMatrix(); }
+      { const u = Math.max(0, Math.min(1, (camera.position.y - 50) / 120)); const e = u * u * (3 - 2 * u); inflate.value = 1 + .5 * e; flatten.value = 1 - .7 * e; sun.intensity = .52 * (1 - e); amb.intensity = .66 + .4 * e; }   // even light from the sky, so roof shading does not stripe the face
+      const nr = Math.max(.03, Math.min(25, camera.position.y * .12)); if (Math.abs(nr - camera.near) > nr * .2) { camera.near = nr; camera.updateProjectionMatrix(); }
       if (!still) { seaU.t.value = now / 1000; beamM.opacity = .42 + .16 * Math.sin(now / 600); }
       renderer.render(scene, camera);
     }
